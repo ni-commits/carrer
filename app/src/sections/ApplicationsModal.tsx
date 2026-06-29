@@ -1,6 +1,7 @@
 import { useEffect, useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { useAuth } from '@/providers/AuthProvider';
 import { X, Clock, ExternalLink, FileText, CheckCircle, AlertTriangle, Zap, Mail, Loader2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
@@ -18,6 +19,7 @@ interface Application {
 }
 
 export default function ApplicationsModal({ onClose }: { onClose: () => void }) {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data: applications, isLoading } = useQuery<Application[]>({
     queryKey: ['applicationsList'],
@@ -61,7 +63,7 @@ export default function ApplicationsModal({ onClose }: { onClose: () => void }) 
   const handleEmailMe = async (app: Application) => {
     setEmailingId(app.id);
     try {
-      await api.applications.emailJob(app.job_id, 1, app.cover_letter);
+      await api.applications.emailJob(app.job_id, 1, app.cover_letter, user?.email || undefined);
       toast.success(`Email sent for ${app.job_title} at ${app.job_company}`);
       queryClient.invalidateQueries({ queryKey: ['applicationsList'] });
       queryClient.invalidateQueries({ queryKey: ['applicationStats'] });

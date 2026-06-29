@@ -72,10 +72,10 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ job_id, resume_id, cover_letter })
     }).then(r => r.json()),
-    emailJob: (job_id: number, resume_id: number = 1, cover_letter?: string) => fetch(`${API_BASE}/apply/email`, {
+    emailJob: (job_id: number, resume_id: number = 1, cover_letter?: string, user_email?: string) => fetch(`${API_BASE}/apply/email`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ job_id, resume_id, cover_letter })
+      body: JSON.stringify({ job_id, resume_id, cover_letter, user_email })
     }).then(r => {
       if (!r.ok) return r.json().then(e => { throw new Error(e.detail || 'Email failed'); });
       return r.json();

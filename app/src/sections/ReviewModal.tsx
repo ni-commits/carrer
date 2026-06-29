@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { useAuth } from '@/providers/AuthProvider';
 import {
   X,
   ChevronLeft,
@@ -101,6 +102,7 @@ function VerdictBadge({ verdict }: { verdict: string }) {
 
 // ── Main Modal ──
 export default function ReviewModal({ preparations, onClose, onApplied }: ReviewModalProps) {
+  const { user } = useAuth();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [coverLetters, setCoverLetters] = useState<Record<number, string>>({});
   const [appliedIds, setAppliedIds] = useState<Set<number>>(new Set());
@@ -185,7 +187,8 @@ export default function ReviewModal({ preparations, onClose, onApplied }: Review
       await api.applications.emailJob(
         prep.job_id,
         1,
-        coverLetters[prep.job_id] || prep.cover_letter
+        coverLetters[prep.job_id] || prep.cover_letter,
+        user?.email || undefined
       );
       setEmailedIds((prev) => new Set(prev).add(prep.job_id));
       queryClient.invalidateQueries({ queryKey: ['applicationStats'] });
@@ -212,7 +215,8 @@ export default function ReviewModal({ preparations, onClose, onApplied }: Review
         await api.applications.emailJob(
           prep.job_id,
           1,
-          coverLetters[prep.job_id] || prep.cover_letter
+          coverLetters[prep.job_id] || prep.cover_letter,
+          user?.email || undefined
         );
         setEmailedIds((prev) => new Set(prev).add(prep.job_id));
         sentCount++;

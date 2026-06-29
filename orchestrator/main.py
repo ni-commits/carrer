@@ -107,6 +107,7 @@ class EmailJobRequest(BaseModel):
     job_id: int
     resume_id: int = 1
     cover_letter: Optional[str] = None
+    user_email: Optional[str] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -713,9 +714,9 @@ def email_job_recommendation(
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    to_email = os.environ.get("SMTP_TO_EMAIL", "")
+    to_email = req.user_email or os.environ.get("SMTP_TO_EMAIL", "")
     if not to_email:
-        raise HTTPException(status_code=500, detail="SMTP_TO_EMAIL not set in .env")
+        raise HTTPException(status_code=400, detail="SMTP_TO_EMAIL not set and no user_email provided")
 
     # Check if already emailed/applied to prevent duplicates
     existing = db.query(Application).filter(
