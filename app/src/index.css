@@ -1,0 +1,256 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 18% 8%;
+    --foreground: 0 0% 94%;
+    --card: 216 18% 13%;
+    --card-foreground: 0 0% 94%;
+    --popover: 216 18% 13%;
+    --popover-foreground: 0 0% 94%;
+    --primary: 42 55% 58%;
+    --primary-foreground: 210 18% 8%;
+    --secondary: 216 14% 18%;
+    --secondary-foreground: 0 0% 94%;
+    --muted: 216 14% 18%;
+    --muted-foreground: 214 8% 58%;
+    --accent: 42 55% 58%;
+    --accent-foreground: 210 18% 8%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 216 10% 20%;
+    --input: 216 10% 20%;
+    --ring: 42 55% 58%;
+    --radius: 0.625rem;
+    --sidebar-background: 210 18% 6%;
+    --sidebar-foreground: 0 0% 94%;
+    --sidebar-primary: 42 55% 58%;
+    --sidebar-primary-foreground: 210 18% 8%;
+    --sidebar-accent: 216 14% 18%;
+    --sidebar-accent-foreground: 0 0% 94%;
+    --sidebar-border: 216 10% 20%;
+    --sidebar-ring: 42 55% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground));
+  }
+}
+
+@layer utilities {
+  .font-mono-data {
+    font-family: 'JetBrains Mono', monospace;
+  }
+  
+  .font-accent {
+    font-family: 'Cormorant Garamond', serif;
+  }
+  
+  .gradient-amber {
+    background: linear-gradient(135deg, #D4A853 0%, #E8C880 100%);
+  }
+  
+  .text-gradient-amber {
+    background: linear-gradient(135deg, #D4A853 0%, #E8C880 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  .mesh-gradient {
+    background: 
+      radial-gradient(ellipse at 20% 30%, rgba(212,168,83,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 70%, rgba(124,186,247,0.06) 0%, transparent 50%);
+    animation: meshShift 20s linear infinite;
+  }
+  
+  @keyframes meshShift {
+    0%, 100% {
+      background: 
+        radial-gradient(ellipse at 20% 30%, rgba(212,168,83,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 70%, rgba(124,186,247,0.06) 0%, transparent 50%);
+    }
+    50% {
+      background: 
+        radial-gradient(ellipse at 50% 50%, rgba(212,168,83,0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 30% 80%, rgba(124,186,247,0.08) 0%, transparent 50%);
+    }
+  }
+  
+  .glow-amber {
+    box-shadow: 0 0 20px rgba(212,168,83,0.15), 0 0 1px 1px rgba(212,168,83,0.3);
+  }
+  
+  .card-hover {
+    transition: all 0.3s ease;
+  }
+  
+  .card-hover:hover {
+    transform: translateY(-4px);
+    border-color: #D4A853;
+    box-shadow: 0 8px 32px rgba(212,168,83,0.1), 0 0 1px 1px rgba(212,168,83,0.2);
+  }
+  
+  .shimmer {
+    background: linear-gradient(90deg, hsl(var(--card)) 25%, hsl(var(--secondary)) 50%, hsl(var(--card)) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+  
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  
+  .pulse-dot {
+    animation: pulse-dot 2s infinite;
+  }
+  
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  
+  .typing-dot {
+    animation: typing 1.4s infinite ease-in-out both;
+  }
+  
+  .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+  .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+  
+  @keyframes typing {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+  }
+
+  /* ── Modal Overlay ── */
+  .modal-backdrop {
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: fadeIn 0.25s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-content {
+    animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ── Custom Checkbox ── */
+  .job-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #2D333B;
+    border-radius: 6px;
+    background: #1A1F26;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .job-checkbox:hover {
+    border-color: #D4A853;
+    box-shadow: 0 0 0 3px rgba(212, 168, 83, 0.1);
+  }
+
+  .job-checkbox:checked {
+    background: linear-gradient(135deg, #D4A853 0%, #E8C880 100%);
+    border-color: #D4A853;
+  }
+
+  .job-checkbox:checked::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 2px;
+    width: 6px;
+    height: 10px;
+    border: solid #0F1419;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  /* ── Floating Action Bar ── */
+  .floating-bar {
+    animation: floatUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes floatUp {
+    from { opacity: 0; transform: translateY(100%); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Verdict Badge Colors ── */
+  .verdict-strong { background: rgba(63, 185, 80, 0.15); color: #3FB950; border: 1px solid rgba(63, 185, 80, 0.3); }
+  .verdict-moderate { background: rgba(212, 168, 83, 0.15); color: #D4A853; border: 1px solid rgba(212, 168, 83, 0.3); }
+  .verdict-weak { background: rgba(248, 81, 73, 0.15); color: #F85149; border: 1px solid rgba(248, 81, 73, 0.3); }
+  .verdict-emailed { background: rgba(124, 186, 247, 0.15); color: #7CBAF7; border: 1px solid rgba(124, 186, 247, 0.3); }
+
+  /* ── Editable Cover Letter Textarea ── */
+  .cover-letter-textarea {
+    background: #0F1419;
+    border: 1px solid #2D333B;
+    border-radius: 10px;
+    color: #F0F0F0;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 16px;
+    resize: vertical;
+    transition: border-color 0.2s ease;
+    width: 100%;
+    min-height: 160px;
+  }
+
+  .cover-letter-textarea:focus {
+    outline: none;
+    border-color: #D4A853;
+    box-shadow: 0 0 0 3px rgba(212, 168, 83, 0.1);
+  }
+}

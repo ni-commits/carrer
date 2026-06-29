@@ -1,0 +1,48 @@
+# Security & Credentials
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Databases
+*.db
+*.db-journal
+*.sqlite
+career_nexus.db
+
+# Uploads & Temp Directories
+uploads/
+playwright_user_data/
+temp/
+tmp/
+.agents/
+.gemini/
+antigravity-ide/
+
+# Logs & Videos
+*.log
+*.mp4
+*.webm
+*.webp
+
+# Dependencies & Build Outputs
+node_modules/
+dist/
+dist-server/
+dist-public/
+.svelte-kit/
+.next/
+app/node_modules/
+app/dist/
+
+# OS/Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
