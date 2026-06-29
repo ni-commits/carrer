@@ -47,7 +47,7 @@ def score_job_against_resume(
         logger.error("GROQ_API_KEY not set in environment")
         return {"score": 0, "match_reasons": [], "missing_skills": [], "recommendation": "No API key"}
 
-    model = os.getenv("LLM_MODEL", "groq/llama-3.3-70b-versatile")
+    model = os.getenv("LLM_MODEL", "groq/llama-3.1-8b-instant")
 
     prompt = f"""You are a career coach AI. Analyze how well this candidate's resume matches the job posting.
 
@@ -122,7 +122,7 @@ def chat_with_ai(
     if not api_key:
         return "GROQ_API_KEY not set. Please add it to your .env file."
 
-    model = os.getenv("LLM_MODEL", "groq/llama-3.3-70b-versatile")
+    model = os.getenv("LLM_MODEL", "groq/llama-3.1-8b-instant")
 
     system_prompt = """You are a helpful career AI assistant. You help users with:
 - Analyzing job fit against their resume
@@ -171,7 +171,7 @@ def parse_resume_with_ai(resume_text: str) -> dict:
         return {"skills": [], "experience": [], "education": [], "summary": ""}
 
     api_key = os.getenv("GROQ_API_KEY", "")
-    model = os.getenv("LLM_MODEL", "groq/llama-3.3-70b-versatile")
+    model = os.getenv("LLM_MODEL", "groq/llama-3.1-8b-instant")
 
     prompt = f"""Extract structured information from this resume text.
 
@@ -255,7 +255,7 @@ def prepare_application(
     if not api_key:
         return _fallback_prepare("No API key")
 
-    model = os.getenv("LLM_MODEL", "groq/llama-3.3-70b-versatile")
+    model = os.getenv("LLM_MODEL", "groq/llama-3.1-8b-instant")
 
     prompt = f"""You are a senior career coach. Analyze this candidate's resume against the job posting, then produce a tailored application package.
 
