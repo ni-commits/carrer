@@ -25,11 +25,11 @@ def send_job_recommendation_email(
     Sends a rich HTML email to the user with the job link, fit analysis,
     resume improvement suggestions, and AI-generated cover letter.
     """
-    smtp_server = os.environ.get("SMTP_SERVER")
-    smtp_port = os.environ.get("SMTP_PORT", 587)
-    smtp_user = os.environ.get("SMTP_USERNAME")
-    smtp_pass = os.environ.get("SMTP_PASSWORD")
-    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user)
+    smtp_server = os.environ.get("SMTP_SERVER", "").strip('"\'')
+    smtp_port = str(os.environ.get("SMTP_PORT", 587)).strip('"\'')
+    smtp_user = os.environ.get("SMTP_USERNAME", "").strip('"\'')
+    smtp_pass = os.environ.get("SMTP_PASSWORD", "").strip('"\'')
+    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user).strip('"\'')
 
     if not all([smtp_server, smtp_user, smtp_pass, to_email]):
         logger.warning("Email not sent: Missing SMTP credentials in .env or missing to_email.")
@@ -160,11 +160,11 @@ def send_application_screenshot(to_email: str, job_title: str, company: str, scr
     Sends an email to the user with the application success screenshot attached.
     Requires SMTP variables in .env (SMTP_SERVER, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD).
     """
-    smtp_server = os.environ.get("SMTP_SERVER")
-    smtp_port = os.environ.get("SMTP_PORT", 587)
-    smtp_user = os.environ.get("SMTP_USERNAME")
-    smtp_pass = os.environ.get("SMTP_PASSWORD")
-    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user)
+    smtp_server = os.environ.get("SMTP_SERVER", "").strip('"\'')
+    smtp_port = str(os.environ.get("SMTP_PORT", 587)).strip('"\'')
+    smtp_user = os.environ.get("SMTP_USERNAME", "").strip('"\'')
+    smtp_pass = os.environ.get("SMTP_PASSWORD", "").strip('"\'')
+    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user).strip('"\'')
 
     if not all([smtp_server, smtp_user, smtp_pass, to_email]):
         logger.warning("Email not sent: Missing SMTP credentials in .env or missing to_email.")

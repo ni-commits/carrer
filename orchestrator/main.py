@@ -715,6 +715,8 @@ def email_job_recommendation(
         raise HTTPException(status_code=404, detail="Job not found")
 
     to_email = req.user_email or os.environ.get("SMTP_TO_EMAIL", "")
+    if to_email:
+        to_email = to_email.strip('"\'')
     if not to_email:
         raise HTTPException(status_code=400, detail="SMTP_TO_EMAIL not set and no user_email provided")
 
