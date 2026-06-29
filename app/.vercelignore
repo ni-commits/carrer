@@ -1,8 +1,0 @@
-api/
-db/
-contracts/
-drizzle.config.ts
-tsconfig.server.json
-test-api.mjs
-test-db-query.mjs
-test-db.mjs
