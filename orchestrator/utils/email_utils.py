@@ -5,6 +5,8 @@ from email.message import EmailMessage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import mimetypes
+import base64
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -24,17 +26,10 @@ def send_job_recommendation_email(
     """
     Sends a rich HTML email to the user with the job link, fit analysis,
     resume improvement suggestions, and AI-generated cover letter.
+    Uses Resend API if RESEND_API_KEY is defined; otherwise falls back to SMTP.
     """
-    smtp_server = os.environ.get("SMTP_SERVER", "").strip('"\'')
-    smtp_port = str(os.environ.get("SMTP_PORT", 587)).strip('"\'')
-    smtp_user = os.environ.get("SMTP_USERNAME", "").strip('"\'')
-    smtp_pass = os.environ.get("SMTP_PASSWORD", "").strip('"\'')
-    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user).strip('"\'')
-
-    if not all([smtp_server, smtp_user, smtp_pass, to_email]):
-        logger.warning("Email not sent: Missing SMTP credentials in .env or missing to_email.")
-        return False
-
+    resend_api_key = os.environ.get("RESEND_API_KEY", "").strip('"\'')
+    
     # Verdict display helpers
     verdict_labels = {
         "strong_fit": ("Strong Fit", "#22c55e", "🟢"),
@@ -134,9 +129,45 @@ def send_job_recommendation_email(
         f"Cover Letter:\n{cover_letter}\n"
     )
 
+    subject = f"🎯 Job Match: {job_title} at {company} (Score: {fit_score}/100)"
+
+    if resend_api_key:
+        try:
+            res = requests.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {resend_api_key}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "from": "Career Nexus <onboarding@resend.dev>",
+                    "to": to_email,
+                    "subject": subject,
+                    "html": html_body
+                }
+            )
+            if res.status_code in [200, 201]:
+                logger.info(f"Successfully sent Resend email for '{job_title}' to {to_email}")
+                return True
+            else:
+                logger.error(f"Resend email failed: {res.status_code} - {res.text}")
+        except Exception as e:
+            logger.error(f"Failed to send email via Resend: {e}")
+
+    # Fallback to SMTP
+    smtp_server = os.environ.get("SMTP_SERVER", "").strip('"\'')
+    smtp_port = str(os.environ.get("SMTP_PORT", 587)).strip('"\'')
+    smtp_user = os.environ.get("SMTP_USERNAME", "").strip('"\'')
+    smtp_pass = os.environ.get("SMTP_PASSWORD", "").strip('"\'')
+    from_email = os.environ.get("SMTP_FROM_EMAIL", smtp_user).strip('"\'')
+
+    if not all([smtp_server, smtp_user, smtp_pass, to_email]):
+        logger.warning("Email not sent: Missing SMTP credentials in .env or missing to_email.")
+        return False
+
     try:
         msg = MIMEMultipart("alternative")
-        msg["Subject"] = f"🎯 Job Match: {job_title} at {company} (Score: {fit_score}/100)"
+        msg["Subject"] = subject
         msg["From"] = from_email
         msg["To"] = to_email
 
@@ -155,11 +186,55 @@ def send_job_recommendation_email(
         logger.error(f"Failed to send job recommendation email: {e}")
         return False
 
-def send_application_screenshot(to_email: str, job_title: str, company: str, screenshot_path: str):
+
+def send_application_screenshot(to_email: str, job_title: str, company: str, screenshot_path: str) -> bool:
     """
     Sends an email to the user with the application success screenshot attached.
-    Requires SMTP variables in .env (SMTP_SERVER, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD).
+    Uses Resend API if RESEND_API_KEY is defined; otherwise falls back to SMTP.
     """
+    resend_api_key = os.environ.get("RESEND_API_KEY", "").strip('"\'')
+    subject = f"Success! Application Submitted: {job_title} at {company}"
+    body_text = (
+        f"Hello,\n\n"
+        f"Your AI bot has successfully submitted your application for the {job_title} position at {company}.\n\n"
+        f"I have attached a screenshot of the final confirmation screen as proof.\n\n"
+        f"Good luck!\n- Career Nexus Auto-Applier"
+    )
+
+    if resend_api_key:
+        try:
+            attachments = []
+            if os.path.exists(screenshot_path):
+                with open(screenshot_path, "rb") as f:
+                    b64_content = base64.b64encode(f.read()).decode("utf-8")
+                attachments.append({
+                    "filename": os.path.basename(screenshot_path),
+                    "content": b64_content
+                })
+
+            res = requests.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {resend_api_key}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "from": "Career Nexus <onboarding@resend.dev>",
+                    "to": to_email,
+                    "subject": subject,
+                    "text": body_text,
+                    "attachments": attachments
+                }
+            )
+            if res.status_code in [200, 201]:
+                logger.info(f"Successfully sent Resend screenshot email to {to_email}")
+                return True
+            else:
+                logger.error(f"Resend screenshot email failed: {res.status_code} - {res.text}")
+        except Exception as e:
+            logger.error(f"Failed to send screenshot email via Resend: {e}")
+
+    # Fallback to SMTP
     smtp_server = os.environ.get("SMTP_SERVER", "").strip('"\'')
     smtp_port = str(os.environ.get("SMTP_PORT", 587)).strip('"\'')
     smtp_user = os.environ.get("SMTP_USERNAME", "").strip('"\'')
@@ -172,15 +247,10 @@ def send_application_screenshot(to_email: str, job_title: str, company: str, scr
 
     try:
         msg = EmailMessage()
-        msg['Subject'] = f"Success! Application Submitted: {job_title} at {company}"
+        msg['Subject'] = subject
         msg['From'] = from_email
         msg['To'] = to_email
-        msg.set_content(
-            f"Hello,\n\n"
-            f"Your AI bot has successfully submitted your application for the {job_title} position at {company}.\n\n"
-            f"I have attached a screenshot of the final confirmation screen as proof.\n\n"
-            f"Good luck!\n- Career Nexus Auto-Applier"
-        )
+        msg.set_content(body_text)
 
         if os.path.exists(screenshot_path):
             ctype, encoding = mimetypes.guess_type(screenshot_path)
