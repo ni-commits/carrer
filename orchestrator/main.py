@@ -30,7 +30,7 @@ from dotenv import load_dotenv
 env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
 load_dotenv(env_path)
 
-from fastapi import FastAPI, UploadFile, File, Depends, Query, HTTPException
+from fastapi import FastAPI, UploadFile, File, Depends, Query, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -699,8 +699,12 @@ def create_application(req: ApplyRequest, db: Session = Depends(get_db)):
 
 
 @app.post("/api/apply/email")
-def email_job_recommendation(req: EmailJobRequest, db: Session = Depends(get_db)):
-    """Synchronously analyze a job vs resume and email the recommendation."""
+def email_job_recommendation(
+    req: EmailJobRequest, 
+    background_tasks: BackgroundTasks, 
+    db: Session = Depends(get_db)
+):
+    """Asynchronously analyze a job vs resume and email the recommendation in the background."""
     resume = db.query(Resume).filter(Resume.id == req.resume_id).first()
     if not resume or not resume.parsed_text:
         raise HTTPException(status_code=400, detail="No resume found. Upload one first.")
@@ -709,54 +713,83 @@ def email_job_recommendation(req: EmailJobRequest, db: Session = Depends(get_db)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    # AI analysis
-    analysis = scorer_adapter.prepare_application(
-        resume_text=resume.parsed_text,
-        job_title=job.title,
-        job_description=job.description or "",
-        company=job.company_name,
-    )
-
-    cover_letter = req.cover_letter or analysis.get("cover_letter", "")
     to_email = os.environ.get("SMTP_TO_EMAIL", "")
-
     if not to_email:
         raise HTTPException(status_code=500, detail="SMTP_TO_EMAIL not set in .env")
 
-    # Send email
-    email_success = send_job_recommendation_email(
-        to_email=to_email,
-        job_title=job.title,
-        company=job.company_name,
-        job_url=job.url,
-        fit_score=analysis.get("fit_score", 0),
-        verdict=analysis.get("verdict", "moderate_fit"),
-        strengths=analysis.get("strengths", []),
-        gaps=analysis.get("gaps", []),
-        resume_suggestions=analysis.get("resume_suggestions", []),
-        cover_letter=cover_letter,
-    )
+    # Check if already emailed/applied to prevent duplicates
+    existing = db.query(Application).filter(
+        Application.job_id == req.job_id,
+        Application.resume_id == req.resume_id
+    ).first()
 
-    if not email_success:
-        raise HTTPException(status_code=500, detail="Failed to send email. Check SMTP settings.")
-
-    # Record in applications table
-    app_entry = Application(
-        job_id=req.job_id,
-        resume_id=req.resume_id,
-        status="emailed",
-        cover_letter=cover_letter,
-        notes=f"Recommendation emailed to {to_email}.",
-    )
-    db.add(app_entry)
+    if existing:
+        app_entry = existing
+        app_entry.status = "emailed"
+        app_entry.notes = f"Recommendation email queued for {to_email}."
+    else:
+        app_entry = Application(
+            job_id=req.job_id,
+            resume_id=req.resume_id,
+            status="emailed",
+            cover_letter=req.cover_letter or "",
+            notes=f"Recommendation email queued for {to_email}.",
+        )
+        db.add(app_entry)
+    
     db.commit()
 
-    return {
-        "success": True,
-        "id": app_entry.id,
-        "emailed_to": to_email,
-        "fit_score": analysis.get("fit_score", 0),
-    }
+    # Define background worker task
+    def process_and_send_email():
+        # Open a new database session for the background thread
+        db_session = next(get_db())
+        try:
+            # Refresh local variables in new thread context
+            th_resume = db_session.query(Resume).filter(Resume.id == req.resume_id).first()
+            th_job = db_session.query(Job).filter(Job.id == req.job_id).first()
+            th_app = db_session.query(Application).filter(Application.job_id == req.job_id, Application.resume_id == req.resume_id).first()
+            
+            if not th_resume or not th_job or not th_app:
+                return
+
+            # AI analysis
+            analysis = scorer_adapter.prepare_application(
+                resume_text=th_resume.parsed_text,
+                job_title=th_job.title,
+                job_description=th_job.description or "",
+                company=th_job.company_name,
+            )
+
+            cover_letter = req.cover_letter or analysis.get("cover_letter", "")
+            
+            # Send email
+            email_success = send_job_recommendation_email(
+                to_email=to_email,
+                job_title=th_job.title,
+                company=th_job.company_name,
+                job_url=th_job.url,
+                fit_score=analysis.get("fit_score", 0),
+                verdict=analysis.get("verdict", "moderate_fit"),
+                strengths=analysis.get("strengths", []),
+                gaps=analysis.get("gaps", []),
+                resume_suggestions=analysis.get("resume_suggestions", []),
+                cover_letter=cover_letter,
+            )
+
+            if email_success:
+                th_app.cover_letter = cover_letter
+                th_app.notes = f"Recommendation emailed to {to_email}."
+            else:
+                th_app.notes = f"Failed to send email. Check SMTP settings."
+            
+            db_session.commit()
+        except Exception as e:
+            logger.error(f"Background email task failed: {e}")
+        finally:
+            db_session.close()
+
+    background_tasks.add_task(process_and_send_email)
+    return {"success": True, "id": app_entry.id, "message": "Email recommendation queued"}
 
 
 # ── Helpers ──────────────────────────────────────────────────
